@@ -21,18 +21,22 @@ https://github.com/aosp-mirror/platform_packages_apps_settings/blob/android-cts-
 * isBandleを判定  
 条件は、ApplicationInfo.flagsにFLAG_SYSTEMが立っていること。  
 要するに、システムアプリかどうか、ってことのはず。
+```java
+        final boolean isBundled = (mAppEntry.info.flags & ApplicationInfo.FLAG_SYSTEM) != 0;
+```
 * isBandleがtrueならhandleDisableable(Button)、falseならinitUnintsallButtonForUserApp()で、enableの初期値を決定する  
 ※ enableは、この後も何度か更新される、最終的に押せる押せないを持つboolean。
     + handleDisableable(Button)
         * if 「mHomePackagesにパッケージ名が含まれる」または「Utils.isSystemPackage(〜)がtrueを返す」なら、ボタン文言をR.string.disable_textにする  
         関数の戻り値はfalse（＝無効化できない）。
         * else if「ApplicationInfo.enabledがtrue」かつ「isDisabledUntilUsed()の戻り値がfalse」なら、ボタン文言をR.string.disable_textにする  
-        mApplicationFeatureProvider.getKeepEnabledPackages()にパッケージ名が含まれなければ、関数の戻り値はtrue（＝無効化できる）になる。
+        mApplicationFeatureProvider.getKeepEnabledPackages()にパッケージ名が含まれなければ、関数の戻り値はtrue（＝無効化できる）になる。　**再現が必要**
         * else  
         ボタン文言をR.string.enable_textにする。  
         関数の戻り値はtrue（＝無効化できる。ただしすでに無効化済み）。
     + initUnintsallButtonForUserApp()  
-        ボタン文言はどのif文でもR.string.uninstall_textになる。
+        Aplinでやるとしたら「アンインストールボタンが押せるか？」くらいだが、あまり必要性を感じないので再現は不要かな。
+        + ボタン文言はどのif文でもR.string.uninstall_textになる。
         + if ApplicationInfo.flagsにFLAG_INSTALLEDが立っていて、ユーザー数が２以上なら、関数の戻り値をfalse（＝アンインストールできない）にする。
         + else if AppUtils.isInstant(ApplicationInfo)の戻り値がtrueなら、関数の戻り値をfalse（＝アンインストールできない）にして、アンインストールボタン自体を非表示にする。
         + else 関数の戻り値はtrue（＝アンインストールできる）
