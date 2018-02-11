@@ -75,12 +75,22 @@ getProfileOwnerAsUser()のほうは、自分限定ならgetProfileOwner()で良�
 http://tools.oesf.biz/android-8.1.0_r1.0/xref/frameworks/base/packages/SettingsLib/src/com/android/settingslib/Utils.java#268
 com.android.internal.R.string.config_deviceProvisioningPackage とパッケージ名が一致しているかを見れば良いらしい。
 
+
 <br>
 
-* mDpm.isUninstallInQueue(String pkg)がtrueなら、enabledをfalseに上書きする  
-コメント曰く、
 
+* mDpm.isUninstallInQueue(String pkg)がtrueなら、enabledをfalseに上書きする
+
+コメント曰く、
 > If the uninstall intent is already queued, disable the uninstall button
+
+これは普通にリフレクションで呼べば良さそう。
+だけど、アンインストール待ちのタイミングでAplinを読み込む可能性はそんなに高くないし、再現しなくて良いかな。
+
+
+<br>
+
+
 
 * enabledがtrueで、mHomePackagesにパッケージ名が含まれる場合
     * if isBandledがtrueなら、enabledをfalseに上書きする
@@ -90,9 +100,33 @@ com.android.internal.R.string.config_deviceProvisioningPackage とパッケー�
         mPm.getHomeActivities()の戻り値（＝デフォルトのホームアプリ）とパッケージ名が一致していればenabledをfalseに上書きする。  
         （要するに、既定のホームアプリは無効化できない、ということ）
 
+
+<br>
+
+
 * mAppsControlDisallowedBySystem がtrueなら、enabledをfalseに上書きする。  
+
+これも別にサポートしなくて良いかなぁ。
+
+
+<br>
+
+
+
+
 * IWebviewUpdateService.isFallbackPackage(String pkg)がtrueなら、enabledをfalseに上書きする。  
-* enabledをボタンの押せる押せない状態として確定する
+
+
+
+
+<br>
+
+
+* ここまでで決まったenabledをボタンの押せる押せない状態として確定する
+
+
+<br>
+<br>
 
 ということで、システムアプリのうち、数々の条件を判定した上でenabledがfalseにならなかったアプリだけが、無効化ボタンを押せる。
 謎の変数・関数がいくつか出てきたので、順に追っていく。
@@ -107,26 +141,33 @@ com.android.internal.R.string.config_deviceProvisioningPackage とパッケー�
     * hideな関数なので、正確に再現するにはリフレクションを使うしかなさそう。
 
 * Utils.isSystemPackage()
-    * https://github.com/aosp-mirror/platform_frameworks_base/blob/android-cts-8.1_r1/packages/SettingsLib/src/com/android/settingslib/Utils.java#L226
-    * 正確な再現は難しいかなあ
+
+https://github.com/aosp-mirror/platform_frameworks_base/blob/android-cts-8.1_r1/packages/SettingsLib/src/com/android/settingslib/Utils.java#L226
+
+```java
+        return (sSystemSignature[0] != null
+                        && sSystemSignature[0].equals(getFirstSignature(pkg)))
+                || pkg.packageName.equals(sPermissionControllerPackageName)
+                || pkg.packageName.equals(sServicesSystemSharedLibPackageName)
+                || pkg.packageName.equals(sSharedSystemSharedLibPackageName)
+                || pkg.packageName.equals(PrintManager.PRINT_SPOOLER_PACKAGE_NAME)
+                || isDeviceProvisioningPackage(resources, pkg.packageName);
+```
+だいたい再現済み。
+
+<br>
+
+
 
 * isDisabledUntilUsed()
     * ApplicationInfo.enabledSettingがPackageManager.COMPONENT_ENABLED_STATE_DISABLED_UNTIL_USEDならtrue
     * enabledSettingはhideなので、リフレクションを使わないと取得できない。
 
+<br>
+
 * AppUtils.isInstant(ApplicationInfo)
-    * 調査省略（バンドルアプリではこの関数は呼ばれない＝無効化ボタンとは関係ないので）
 
-* isProfileOrDeviceOwner()
-    * 後で見る
-
-* isDeviceProvisioningPackage()
-    * 後で見る
-
-* isUninstallInQueue()
-    * これはそのまんま。滅多に起こらないと思うので、無視しても良いかも。
-
-* mAppsControlDisallowedBySystem はどうでもいいかなぁ。
+調査省略（バンドルアプリではこの関数は呼ばれない＝無効化ボタンとは関係ないので）
 
 
 
