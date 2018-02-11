@@ -40,16 +40,42 @@ https://github.com/aosp-mirror/platform_packages_apps_settings/blob/android-cts-
         + if ApplicationInfo.flagsにFLAG_INSTALLEDが立っていて、ユーザー数が２以上なら、関数の戻り値をfalse（＝アンインストールできない）にする。
         + else if AppUtils.isInstant(ApplicationInfo)の戻り値がtrueなら、関数の戻り値をfalse（＝アンインストールできない）にして、アンインストールボタン自体を非表示にする。
         + else 関数の戻り値はtrue（＝アンインストールできる）
-* isBundledがtrueで、 mDpm.packageHasActiveAdmins(String pkg)がtrueなら、enabledをfalseに上書きする  
-コメント曰く、
 
+<br>
+
+* isBundledがtrueで、 mDpm.packageHasActiveAdmins(String pkg)がtrueなら、enabledをfalseに上書きする
+
+コメント曰く
 > If this is a device admin, it can't be uninstalled or disabled.
 > We do this here so the text of the button is still set correctly.
 
-* Utils.isProfileOrDeviceOwner(〜)がtrueなら、enabledをfalseに上書きする  
-コメント曰く、
+http://tools.oesf.biz/android-8.1.0_r1.0/xref/frameworks/base/core/java/android/app/admin/DevicePolicyManager.java#1626
+この辺りを見る限り、DevicePolicyManager#packageHasActiveAdmins(String)をリフレクションで呼べば良いことがわかる。
 
+<br>
+
+* Utils.isProfileOrDeviceOwner(〜)がtrueなら、enabledをfalseに上書きする
+
+コメント曰く、
 > We don't allow uninstalling DO/PO on *any* users, because if it's a system app, "uninstall" is actually "downgrade to the system version + disable", and "downgrade" will clear data on all users.
+
+https://github.com/aosp-mirror/platform_packages_apps_settings/blob/android-cts-8.1_r1/src/com/android/settings/Utils.java
+isDeviceOwnerAppOnAnyUser() と getProfileOwnerAsUser() を使っている。
+isDeviceOwnerAppOnAnyUser() は ```isDeviceOwnerAppOnAnyUserInner(packageName, /* callingUserOnly =*/ false);```となっていて、callingUserOnly=trueならisDeviceOwnerApp(String)が等価。
+callingUserOnlyがfalseでも動くのであれば isDeviceOwnerAppOnAnyUser() をリフレクション、ダメならisDeviceOwnerApp(String)を使うことになる。
+getProfileOwnerAsUser()のほうは、自分限定ならgetProfileOwner()で良いのでこれで代用かなぁ。
+
+<br>
+
+* Utils.isDeviceProvisioningPackage()がtrueなら、enabledをfalseに上書きする
+
+コメント曰く
+> Don't allow uninstalling the device provisioning package.
+
+http://tools.oesf.biz/android-8.1.0_r1.0/xref/frameworks/base/packages/SettingsLib/src/com/android/settingslib/Utils.java#268
+com.android.internal.R.string.config_deviceProvisioningPackage とパッケージ名が一致しているかを見れば良いらしい。
+
+<br>
 
 * mDpm.isUninstallInQueue(String pkg)がtrueなら、enabledをfalseに上書きする  
 コメント曰く、
