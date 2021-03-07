@@ -15,5 +15,9 @@ https://github.com/aosp-mirror/platform_packages_apps_settings/blob/android-cts-
 * setButton1Positive()を呼ぶようになった
 * isDisabledUntilUsed()の処理がベタ書きになった
 
+### Utils#isSystemPackage
+
+https://android.googlesource.com/platform/frameworks/base/+/refs/tags/android-9.0.0_r11/packages/SettingsLib/src/com/android/settingslib/Utils.java#270
+
 ## その他
 以下、飽きたので省略。だいたい同じだと思う
